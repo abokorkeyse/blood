@@ -103,21 +103,21 @@ $darkModeVersion = @filemtime(__DIR__ . '/../dark-mode.js') ?: time();
     <!-- Navigation -->
     <nav class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 px-4 py-4" id="mainNav">
         <div class="max-w-7xl mx-auto">
-            <div class="glass dark:bg-gray-900/80 rounded-2xl px-6 py-3 flex justify-between items-center">
+            <div class="glass dark:bg-gray-900/80 rounded-2xl px-3 sm:px-6 py-3 flex justify-between items-center">
                 <!-- Logo -->
                 <a href="index.php" class="flex items-center space-x-2 group">
                     <div class="relative">
                         <i class="fas fa-drop text-primary text-3xl blood-drop animate-pulse-soft"></i>
                         <i class="fas fa-heart text-white text-[10px] absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"></i>
                     </div>
-                    <span class="text-2xl font-display font-bold tracking-tight text-secondary dark:text-white">
+                    <span class="text-xl sm:text-2xl font-display font-bold text-secondary dark:text-white">
                         Blood<span class="text-primary">Save</span>
-                        <span class="text-[10px] align-top ml-1 font-normal text-primary">v3.0</span>
+                        <span class="hidden sm:inline text-[10px] align-top ml-1 font-normal text-primary">v3.0</span>
                     </span>
                 </a>
 
                 <!-- Desktop Menu -->
-                <div class="hidden md:flex items-center space-x-1">
+                <div class="hidden xl:flex items-center space-x-1">
                     <a href="index.php" class="px-4 py-2 rounded-xl text-sm font-medium hover:bg-primary/10 hover:text-primary transition-all duration-300 flex items-center">
                         <i class="fas fa-home-alt mr-2 opacity-70"></i> <?= __('home') ?>
                     </a>
@@ -163,7 +163,7 @@ $darkModeVersion = @filemtime(__DIR__ . '/../dark-mode.js') ?: time();
                     <a href="admin.php" class="hidden sm:flex items-center bg-secondary dark:bg-white dark:text-secondary text-white px-5 py-2.5 rounded-xl text-sm font-semibold btn-premium shadow-lg shadow-secondary/20">
                         <i class="fas fa-shield-halved mr-2"></i> <?= __('admin') ?>
                     </a>
-                    <button class="md:hidden w-10 h-10 rounded-xl glass flex items-center justify-center" onclick="toggleMobileMenu()">
+                    <button aria-label="Menu" aria-expanded="false" aria-controls="mobile-menu" class="xl:hidden w-10 h-10 rounded-xl glass flex items-center justify-center" onclick="toggleMobileMenu()">
                         <i class="fas fa-bars-staggered"></i>
                     </button>
                 </div>
@@ -171,24 +171,27 @@ $darkModeVersion = @filemtime(__DIR__ . '/../dark-mode.js') ?: time();
         </div>
 
         <!-- Mobile Menu -->
-        <div class="md:hidden hidden absolute top-full left-4 right-4 mt-2" id="mobile-menu">
+        <div class="xl:hidden hidden absolute top-full left-4 right-4 mt-2" id="mobile-menu" style="max-height:calc(100dvh - 108px);overflow-y:auto">
             <div class="glass dark:bg-gray-900 rounded-3xl p-6 shadow-2xl border border-white/20">
                 <div class="space-y-4">
                     <a href="index.php" class="flex items-center space-x-3 p-3 rounded-2xl hover:bg-primary/10 hover:text-primary transition-all">
-                        <i class="fas fa-home"></i> <span>Home</span>
+                        <i class="fas fa-home"></i> <span><?= __('home') ?></span>
                     </a>
                     <a href="register.php" class="flex items-center space-x-3 p-3 rounded-2xl hover:bg-primary/10 hover:text-primary transition-all">
-                        <i class="fas fa-user-plus"></i> <span>Register</span>
+                        <i class="fas fa-user-plus"></i> <span><?= __('register') ?></span>
                     </a>
                     <a href="blood.php" class="flex items-center space-x-3 p-3 rounded-2xl hover:bg-primary/10 hover:text-primary transition-all">
-                        <i class="fas fa-tint"></i> <span>Find Blood</span>
+                        <i class="fas fa-tint"></i> <span><?= __('find_blood') ?></span>
                     </a>
-                    <div class="h-[1px] bg-gray-200 dark:bg-gray-800 my-2"></div>
+                    <div class="flex justify-around sm:hidden">
+                        <a href="?lang=so" class="p-3">Soomaali</a>
+                        <a href="?lang=en" class="p-3">English</a>
+                    </div>
                     <a href="emergency.php" class="flex items-center space-x-3 p-3 rounded-2xl bg-red-50 dark:bg-red-950/30 text-red-600 font-bold">
-                        <i class="fas fa-ambulance"></i> <span>Emergency</span>
+                        <i class="fas fa-ambulance"></i> <span><?= __('emergency') ?></span>
                     </a>
                     <a href="admin.php" class="flex items-center space-x-3 p-3 rounded-2xl bg-secondary text-white">
-                        <i class="fas fa-lock"></i> <span>Admin Portal</span>
+                        <i class="fas fa-lock"></i> <span><?= __('admin') ?></span>
                     </a>
                 </div>
             </div>
@@ -199,6 +202,7 @@ $darkModeVersion = @filemtime(__DIR__ . '/../dark-mode.js') ?: time();
         function toggleMobileMenu() {
             const menu = document.getElementById('mobile-menu');
             menu.classList.toggle('hidden');
+            document.querySelector('[aria-controls="mobile-menu"]').setAttribute('aria-expanded', String(!menu.classList.contains('hidden')));
         }
 
         // Scroll listener for nav

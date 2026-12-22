@@ -76,6 +76,8 @@ db <<< "INSERT INTO donors(name,phone,city,neighborhood,blood_type,status,notes)
 db <<< "UPDATE donors SET notes='PrivateNotes',emergency_contact='PrivateContact' WHERE name='PrivateFixture'"
 filtered=$(curl -fsS "$base/blood.php?blood_type=A%2B")
 grep -q 'PrivateFixture' <<< "$filtered"
+grep -q 'id="place"' <<< "$filtered"
+curl -fsS "$base/assets/css/directory.css" | grep 'grid-template-columns' >/dev/null
 if grep -qE 'HiddenFixture|PrivateNotes|PrivateContact' <<< "$filtered"; then exit 1; fi
 other=$(curl -fsS "$base/blood.php?blood_type=B%2B")
 if grep -q 'PrivateFixture' <<< "$other"; then exit 1; fi
