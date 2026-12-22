@@ -22,7 +22,13 @@ docker run -d --network blood-ci --name blood-ci-app -p 127.0.0.1:18080:80 \
   -v "$tmp/config.php:/var/www/html/config.php:ro" "$image"
 base=http://127.0.0.1:18080
 trap 'docker logs blood-ci-app' ERR
-curl -fsS --retry 6 --retry-connrefused "$base/api/health" | jq -e '.data.status == "healthy"'
+for i in {1..30}; do
+  state=$(docker inspect -f '{{.State.Health.Status}}' blood-ci-app)
+  [[ $state == starting ]] || break
+  sleep 2
+done
+test "$state" = healthy
+curl -fsS "$base/api/health" | jq -e '.data.status == "healthy"'
 for path in / /portal.php /map.php /admin.php; do
   page=$(curl -fsS "$base$path")
   grep -qi '</html>' <<< "$page"
