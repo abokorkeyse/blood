@@ -66,7 +66,7 @@ include 'includes/header.php';
                     <a href="map.php" class="font-bold"><i class="fas fa-map-location-dot text-primary mr-2"></i>Khariidadda</a>
                     <a href="portal.php" class="font-bold"><i class="fas fa-hospital text-primary mr-2"></i>Isbitaallada</a>
                 </div>
-                <a href="advanced_search.php" class="inline-block mt-6 font-bold underline">Ku raadi magaalada ama xaafadda</a>
+                <a href="advanced_search.php" class="inline-block mt-6 font-bold underline">Dhiigga magaalooyinka</a>
             </section>
         </div>
     </div>

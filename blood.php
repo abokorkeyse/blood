@@ -1,11 +1,19 @@
 <?php
 require_once 'db.php';
+require_once 'includes/functions.php';
+if (session_status() === PHP_SESSION_NONE) session_start();
+$private = isLoggedIn() || approvedHospital() !== null;
 $pageTitle = "Find Donors";
 include 'includes/header.php';
 
-$search = '';
-if (isset($_GET['blood_type']) && $_GET['blood_type'] != '') {
-    $search = $_GET['blood_type'];
+$search = validateBloodType($_GET['blood_type'] ?? '') ?: '';
+if (!$private) {
+    $stmt = $conn->prepare("SELECT city,blood_type,COUNT(*) AS total FROM donors
+        WHERE status='Active' AND (?='' OR blood_type=?) GROUP BY city,blood_type ORDER BY city,blood_type");
+    $stmt->bind_param("ss", $search, $search);
+    $stmt->execute();
+    $result = $stmt->get_result();
+} elseif ($search !== '') {
     $stmt = $conn->prepare("SELECT name, phone, city, neighborhood, blood_type FROM donors WHERE status = 'Active' AND blood_type = ? ORDER BY name");
     $stmt->bind_param("s", $search);
     $stmt->execute();
@@ -66,7 +74,19 @@ $colors = [
         </div>
 
         <!-- Results Grid -->
-        <?php if ($result->num_rows > 0): ?>
+        <?php if (!$private): ?>
+            <div class="flex flex-wrap gap-6 mb-6 font-bold">
+                <a class="text-primary" href="emergency.php">Codso dhiig degdeg ah</a>
+                <a href="portal.php">Gelitaanka isbitaallada</a>
+            </div>
+            <?php if (!$result->num_rows): ?><p>Hadda lama helin deeq-bixiyeyaal.</p><?php endif; ?>
+            <?php while ($group = $result->fetch_assoc()): ?>
+                <div class="flex justify-between gap-3 border-b py-4">
+                    <span><?= htmlspecialchars($group['city']) ?></span>
+                    <strong><?= htmlspecialchars($group['blood_type']) ?> · <?= (int)$group['total'] ?></strong>
+                </div>
+            <?php endwhile; ?>
+        <?php elseif ($result->num_rows > 0): ?>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 <?php while($row = $result->fetch_assoc()): 
                     $btype = $row["blood_type"];
@@ -81,7 +101,7 @@ $colors = [
 
                         <div class="flex items-start space-x-4">
                             <div class="w-16 h-16 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center overflow-hidden flex-shrink-0">
-                                <img src="https://ui-avatars.com/api/?name=<?= urlencode($row['name']) ?>&background=random" alt="Avatar" class="w-full h-full object-cover">
+                                <i class="fas fa-user mx-auto" aria-hidden="true"></i>
                             </div>
                             <div class="pr-12">
                                 <h3 class="text-xl font-bold text-secondary dark:text-white line-clamp-1 group-hover:text-primary transition-colors">
@@ -110,7 +130,7 @@ $colors = [
                                class="flex-1 bg-secondary text-white py-3 rounded-2xl text-sm font-bold flex items-center justify-center hover:bg-primary transition-all shadow-lg shadow-secondary/10">
                                 <i class="fas fa-phone-alt mr-2"></i> Wac
                             </a>
-                            <a href="https://wa.me/<?= str_replace(['+', ' '], '', $row["phone"]) ?>" 
+                            <a href="https://wa.me/<?= preg_replace('/[^0-9]/', '', $row["phone"]) ?>"
                                class="w-12 h-12 rounded-2xl bg-green-500/10 text-green-600 flex items-center justify-center hover:bg-green-500 hover:text-white transition-all">
                                 <i class="fab fa-whatsapp text-xl"></i>
                             </a>

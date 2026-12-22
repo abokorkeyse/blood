@@ -127,19 +127,17 @@ $apiBase = htmlspecialchars(rtrim(APP_URL, '/'), ENT_QUOTES, 'UTF-8');
                     <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
                         <h2 class="text-2xl font-bold text-gray-800 dark:text-white mb-4">Authentication</h2>
                         <p class="text-gray-600 dark:text-gray-300 mb-4">
-                            Some endpoints require API key authentication for admin operations. Include your API key in the request header.
+                            Private records and administration require an admin session. POST username and password as JSON to /api/auth/login.
+                            Public requests include health, basic statistics and new donor, appointment and emergency submissions.
                         </p>
                         
                         <h4 class="font-semibold text-gray-800 dark:text-white mb-2">Header Authentication</h4>
-                        <pre><code class="language-http">X-API-Key: your_api_key_here</code></pre>
-
-                        <h4 class="font-semibold text-gray-800 dark:text-white mb-2 mt-4">Query Parameter Authentication</h4>
-                        <pre><code class="language-http">GET /api/inventory?api_key=your_api_key_here</code></pre>
+                        <pre><code class="language-http">Authorization: Bearer &lt;token&gt;</code></pre>
 
                         <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg p-4 mt-4">
                             <p class="text-yellow-800 dark:text-yellow-300">
                                 <i class="fas fa-exclamation-triangle mr-2"></i>
-                                <strong>Note:</strong> Admin operations require API key authentication. Contact the administrator to obtain an API key.
+                                <strong>Note:</strong> Never embed server keys in a mobile app or URL.
                             </p>
                         </div>
                     </div>

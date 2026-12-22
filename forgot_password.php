@@ -10,6 +10,7 @@ $success = false;
 
 // Handle form submission
 if ($mailReady && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireCsrf();
     $email = sanitizeInput($_POST['email'] ?? '');
     $ip_address = getClientIP();
     
@@ -151,6 +152,7 @@ if ($mailReady && $_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php else: ?>
                 <!-- Reset Form -->
                 <form class="mt-8 space-y-6" method="POST">
+                    <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>">
                     <fieldset <?= $mailReady ? '' : 'disabled' ?>>
                     <div class="bg-white shadow-md rounded-lg p-6 space-y-4">
                         <?php if (!empty($error)): ?>

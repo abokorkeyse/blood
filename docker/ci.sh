@@ -19,7 +19,7 @@ sed -e "s/'DB_HOST', 'localhost'/'DB_HOST', 'blood-ci-db'/" \
     -e "s/'DB_PASS', ''/'DB_PASS', 'ci-only'/" config.example.php > "$tmp/config.php"
 chmod 644 "$tmp/config.php"
 docker run -d --network blood-ci --name blood-ci-app -p 127.0.0.1:18080:80 \
-  -v "$tmp/config.php:/var/www/html/config.php:ro" "$image"
+  -v "$tmp/config.php:/var/www/html/config.php:ro" "$image" apache2-foreground -D BLOOD_TLS
 base=http://127.0.0.1:18080
 trap 'docker logs blood-ci-app' ERR
 for i in {1..30}; do
@@ -29,12 +29,25 @@ for i in {1..30}; do
 done
 test "$state" = healthy
 curl -fsS "$base/api/health" | jq -e '.data.status == "healthy"'
+db <<< "INSERT INTO donors(name,phone,city,neighborhood,blood_type) VALUES('PrivateFixture','123456789','TestCity','TestArea','A+')"
+for route in donors appointments emergency inventory search notifications; do
+  test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/api/$route")" = 401
+done
+test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST -d 'login=1' "$base/admin.php")" = 403
+curl -fsS -D - -o /dev/null "$base/admin.php" | grep -i '^Set-Cookie: .*secure.*httponly.*samesite=lax' >/dev/null
+hash=$(docker exec blood-ci-app php -r 'echo password_hash("FixtureAdminOnly", PASSWORD_DEFAULT);')
+db <<< "UPDATE admin_users SET password_hash='$hash' WHERE username='admin'"
+token=$(curl -fsS -H 'Content-Type: application/json' -d '{"username":"admin","password":"FixtureAdminOnly"}' "$base/api/auth/login" | jq -er '.data.token')
+curl -fsS -H "Authorization: Bearer $token" "$base/api/donors" | jq -e '.data.donors[0].name == "PrivateFixture"'
+db <<< "UPDATE admin_users SET status='Inactive' WHERE username='admin'"
+test "$(curl -sS -H "Authorization: Bearer $token" -o /dev/null -w '%{http_code}' "$base/api/donors")" = 401
 for path in / /portal.php /map.php /admin.php /api_docs.php /download.php /register.php \
   /forgot_password.php /appointments.php /advanced_search.php /contact.php /emergency.php \
   /blood.php /rewards.php /privacy.php /about.php; do
   echo "Checking $path"
   page=$(curl -fsS "$base$path")
   grep -qi '</html>' <<< "$page"
+  if grep -qE 'PrivateFixture|123456789' <<< "$page"; then exit 1; fi
   case "$path" in
     /) grep -q 'map.php' <<< "$page" ;;
     /portal.php) grep -q 'Diiwaangeli isbitaal' <<< "$page" ;;

@@ -2,7 +2,7 @@
 session_start();
 require_once 'includes/portal.php';
 $admin = isLoggedIn();
-$hospital = !$admin && isset($_SESSION['hospital_id']) ? (rowsOf("SELECT id,name,phone FROM hospitals WHERE id=? AND status='Approved'",$_SESSION['hospital_id'])[0] ?? null) : null;
+$hospital = $admin ? null : approvedHospital();
 $hid = $hospital['id'] ?? null;
 $tabs = ['overview'=>'Guudmar','requests'=>'Codsiyada','stock'=>'Kaydka','history'=>'Deeqaha'];
 if ($admin) $tabs += ['hospitals'=>'Isbitaallada','reminders'=>'Ballamaha'];

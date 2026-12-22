@@ -6,7 +6,7 @@
  */
 
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *');
+header('Cache-Control: no-store');
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization, X-API-Key');
 
@@ -60,8 +60,41 @@ $sub_resource = $path_parts[2] ?? null;
 $input_data = json_decode(file_get_contents('php://input'), true) ?? [];
 $query_params = $_GET;
 
-// API Key authentication for sensitive endpoints
-$api_key = $_SERVER['HTTP_X_API_KEY'] ?? $_GET['api_key'] ?? null;
+// Mobile tokens use a separate PHP session namespace; never accept browser cookies.
+$api_key = $_SERVER['HTTP_X_API_KEY'] ?? null;
+$authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+$isLogin = $endpoint === 'auth' && $resource_id === 'login' && $request_method === 'POST';
+if ($isLogin || preg_match('/^Bearer ([a-f0-9]{64})$/iD', $authorization, $match)) {
+    ini_set('session.use_cookies', '0');
+    ini_set('session.use_only_cookies', '1');
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.sid_length', '64');
+    ini_set('session.sid_bits_per_character', '4');
+    $sessionDir = sys_get_temp_dir() . '/blood-api-sessions';
+    if (!is_dir($sessionDir) && !@mkdir($sessionDir, 0700) && !is_dir($sessionDir)) {
+        sendApiResponse(['error'=>'Service unavailable'], 503);
+    }
+    session_save_path($sessionDir);
+    session_name('BLOODAPI');
+    if (!$isLogin) session_id($match[1]);
+    session_start();
+    if (!$isLogin && empty($_SESSION['api_session'])) {
+        session_abort();
+        sendApiResponse(['error'=>'Unauthorized'], 401);
+    }
+}
+$publicRead = $request_method === 'GET' && in_array($endpoint, ['', 'stats', 'health'], true);
+$submission = $request_method === 'POST' && !$resource_id
+    && in_array($endpoint, ['donors', 'appointments', 'emergency'], true);
+if (!$publicRead && !$isLogin && !$submission && !validateApiKey($api_key)) {
+    sendApiResponse(['error'=>'Authentication required'], 401);
+}
+if ($submission && !allowRequest('submit', 15, 900)) {
+    sendApiResponse(['error'=>'Too many requests'], 429);
+}
+if (in_array($request_method, ['POST','PUT'], true) && !is_array($input_data)) {
+    sendApiResponse(['error'=>'Invalid request'], 400);
+}
 
 try {
     // Route the request
@@ -477,11 +510,12 @@ function handleAuthEndpoint($method, $resource, $data, $params) {
                 }
                 
                 if (loginUser($username, $password)) {
-                    $token = generateApiToken($username);
+                    $_SESSION['api_session'] = true;
+                    $token = session_id();
                     sendApiResponse([
                         'message' => 'Login successful',
                         'token' => $token,
-                        'expires_in' => 3600 // 1 hour
+                        'expires_in' => SESSION_TIMEOUT
                     ]);
                 } else {
                     sendApiResponse(['error' => 'Invalid credentials'], 401);
@@ -613,7 +647,7 @@ function handleDocumentationEndpoint() {
         'authentication' => [
             'type' => 'API Key',
             'header' => 'X-API-Key',
-            'required_for' => 'Admin operations, inventory, notifications'
+            'required_for' => 'All except health, general stats, documentation, login and public submissions'
         ],
         'response_format' => 'JSON',
         'status_codes' => [

@@ -34,6 +34,7 @@ function portalPost($admin, $hospital) {
         exit;
     }
     if (!$admin && !$hospital) {
+        if (!allowRequest('hospital', 10, 900)) throw new DomainException('Isku-dayo badan. Sug 15 daqiiqo.');
         $email = field('email',150);
         $password = $_POST['password'] ?? '';
         checkInput(filter_var($email,FILTER_VALIDATE_EMAIL));
@@ -50,8 +51,8 @@ function portalPost($admin, $hospital) {
         $account = rowsOf('SELECT * FROM hospitals WHERE email=?',$email)[0] ?? null;
         if (!$account || !password_verify($password,$account['password_hash'])) throw new DomainException('Email ama password khaldan.');
         if ($account['status']!=='Approved') throw new DomainException('Akoonkan weli fasax ma haysto.');
-        session_regenerate_id(true);
-        $_SESSION = ['hospital_id'=>$account['id']];
+        checkInput(session_regenerate_id(true));
+        $_SESSION = ['hospital_id'=>$account['id'], 'login_time'=>time()];
         return 'Soo dhawoow.';
     }
     $hid = $hospital['id'] ?? null;

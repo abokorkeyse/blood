@@ -1,5 +1,6 @@
 <?php
 require_once dirname(__DIR__) . '/config.php';
+require_once __DIR__ . '/security.php';
 
 /**
  * Security and Authentication Functions
@@ -45,12 +46,22 @@ function generateCSRFToken()
 
 function validateCSRFToken($token)
 {
-    return isset($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token);
+    return is_string($token) && isset($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token);
 }
 
 function isLoggedIn()
 {
-    return isset($_SESSION['admin_logged_in']) && $_SESSION['admin_logged_in'] === true;
+    global $conn;
+    if (empty($_SESSION['admin_logged_in']) || empty($_SESSION['admin_id'])) return false;
+    if (($_SESSION['login_time'] ?? 0) + SESSION_TIMEOUT > time()) {
+        $stmt = $conn->prepare("SELECT password_hash FROM admin_users WHERE id=? AND status='Active'");
+        $stmt->bind_param('i', $_SESSION['admin_id']);
+        $stmt->execute();
+        $account = $stmt->get_result()->fetch_assoc();
+        if ($account && hash_equals(hash('sha256', $account['password_hash']), $_SESSION['credential_stamp'] ?? '')) return true;
+    }
+    $_SESSION = [];
+    return false;
 }
 
 function requireLogin()
@@ -65,7 +76,7 @@ function loginUser($username, $password)
 {
     global $conn;
 
-    // Check against database first
+    if (!is_string($username) || !is_string($password) || !allowRequest('admin', MAX_LOGIN_ATTEMPTS, LOGIN_TIMEOUT)) return false;
     $stmt = $conn->prepare("SELECT id, username, password_hash, full_name, role FROM admin_users WHERE username = ? AND status = 'Active'");
     $stmt->bind_param("s", $username);
     $stmt->execute();
@@ -79,6 +90,8 @@ function loginUser($username, $password)
             $updateStmt->bind_param("i", $user['id']);
             $updateStmt->execute();
 
+            if (session_status() !== PHP_SESSION_ACTIVE || !session_regenerate_id(true)) return false;
+            $_SESSION = ['credential_stamp' => hash('sha256', $user['password_hash'])];
             $_SESSION['admin_logged_in'] = true;
             $_SESSION['admin_id'] = $user['id'];
             $_SESSION['admin_username'] = $user['username'];
@@ -91,14 +104,14 @@ function loginUser($username, $password)
     }
 
     // Fallback was removed for security. All admin users must be in the database.
-    logActivity('failed_login', "Failed login attempt for username: $username");
+    logActivity('failed_login', 'Admin authentication failed');
     return false;
 }
 
 function logoutUser()
 {
-    session_destroy();
-    session_start();
+    $_SESSION = [];
+    session_regenerate_id(true);
 }
 
 function checkSessionTimeout()
@@ -2365,7 +2378,7 @@ function createPasswordResetToken($email)
     global $conn;
 
     $token = generateResetToken();
-    $expires = date('Y-m-d H:i:s', strtotime('+1 hour')); // Token expires in 1 hour
+    $stored = hash('sha256', $token);
 
     // Create password_resets table if it doesn't exist
     $conn->query("CREATE TABLE IF NOT EXISTS `password_resets` (
@@ -2386,8 +2399,8 @@ function createPasswordResetToken($email)
     $stmt->execute();
 
     // Insert new token
-    $stmt = $conn->prepare("INSERT INTO password_resets (email, token, expires_at) VALUES (?, ?, ?)");
-    $stmt->bind_param("sss", $email, $token, $expires);
+    $stmt = $conn->prepare("INSERT INTO password_resets (email, token, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 30 MINUTE))");
+    $stmt->bind_param("ss", $email, $stored);
 
     if ($stmt->execute()) {
         return $token;
@@ -2398,6 +2411,7 @@ function createPasswordResetToken($email)
 
 function validateResetToken($token)
 {
+    $token = hash('sha256', $token);
     global $conn;
 
     $stmt = $conn->prepare("
@@ -2410,15 +2424,6 @@ function validateResetToken($token)
     $result = $stmt->get_result();
 
     return $result->fetch_assoc();
-}
-
-function markResetTokenUsed($token)
-{
-    global $conn;
-
-    $stmt = $conn->prepare("UPDATE password_resets SET used = TRUE WHERE token = ?");
-    $stmt->bind_param("s", $token);
-    return $stmt->execute();
 }
 
 function sendPasswordResetEmail($email, $token)
@@ -2436,74 +2441,25 @@ function sendPasswordResetEmail($email, $token)
 
 function isValidAdminEmail($email)
 {
-    // For now, we'll check against the configured admin email
-    // In a more complex system, you'd have an admin users table
-    return strtolower($email) === strtolower(SMTP_USERNAME);
-}
-
-function updateAdminPassword($email, $new_password)
-{
     global $conn;
-
-    // Hash the new password
-    $password_hash = password_hash($new_password, PASSWORD_DEFAULT);
-
-    // Create admin_users table if it doesn't exist
-    $conn->query("CREATE TABLE IF NOT EXISTS `admin_users` (
-        `id` INT AUTO_INCREMENT PRIMARY KEY,
-        `username` VARCHAR(50) NOT NULL UNIQUE,
-        `email` VARCHAR(255) NOT NULL UNIQUE,
-        `password_hash` VARCHAR(255) NOT NULL,
-        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    )");
-
-    // Check if admin user exists
-    $stmt = $conn->prepare("SELECT id FROM admin_users WHERE email = ?");
-    $stmt->bind_param("s", $email);
+    $stmt = $conn->prepare("SELECT id FROM admin_users WHERE email=? AND status='Active'");
+    $stmt->bind_param('s', $email);
     $stmt->execute();
-    $result = $stmt->get_result();
-
-    if ($result->num_rows > 0) {
-        // Update existing admin
-        $stmt = $conn->prepare("UPDATE admin_users SET password_hash = ? WHERE email = ?");
-        $stmt->bind_param("ss", $password_hash, $email);
-        return $stmt->execute();
-    } else {
-        // Insert new admin (first time setup)
-        $username = ADMIN_USERNAME;
-        $stmt = $conn->prepare("INSERT INTO admin_users (username, email, password_hash) VALUES (?, ?, ?)");
-        $stmt->bind_param("sss", $username, $email, $password_hash);
-        return $stmt->execute();
-    }
+    return $stmt->get_result()->num_rows === 1;
 }
 
-function loginUserWithEmail($email, $password)
+function resetActiveAdmin($email, $token, $password)
 {
     global $conn;
-
-    // First check if admin_users table exists and has the user
-    $result = $conn->query("SHOW TABLES LIKE 'admin_users'");
-    if ($result && $result->num_rows > 0) {
-        $stmt = $conn->prepare("SELECT username, password_hash FROM admin_users WHERE email = ?");
-        $stmt->bind_param("s", $email);
-        $stmt->execute();
-        $result = $stmt->get_result();
-
-        if ($result->num_rows > 0) {
-            $admin = $result->fetch_assoc();
-            if (password_verify($password, $admin['password_hash'])) {
-                $_SESSION['admin_logged_in'] = true;
-                $_SESSION['admin_name'] = $admin['username'];
-                $_SESSION['admin_email'] = $email;
-                $_SESSION['login_time'] = time();
-                return true;
-            }
-        }
-    }
-
-    // Fallback to original login method
-    return loginUser($email, $password);
+    if (!isValidAdminEmail($email)) return false;
+    $stored = hash('sha256', $token);
+    $hash = password_hash($password, PASSWORD_DEFAULT);
+    // Update the existing account and consume its token in the same statement.
+    $stmt = $conn->prepare("UPDATE admin_users a JOIN password_resets r ON r.email=a.email
+        SET a.password_hash=?, r.used=1 WHERE a.email=? AND a.status='Active'
+        AND r.token=? AND r.used=0 AND r.expires_at>NOW()");
+    $stmt->bind_param('sss', $hash, $email, $stored);
+    return $stmt->execute() && $stmt->affected_rows === 2;
 }
 
 function validatePasswordStrength($password)
@@ -2555,20 +2511,7 @@ function logPasswordResetAttempt($email, $ip_address, $success = false)
 
 function getClientIP()
 {
-    $ip_keys = ['HTTP_CLIENT_IP', 'HTTP_X_FORWARDED_FOR', 'REMOTE_ADDR'];
-
-    foreach ($ip_keys as $key) {
-        if (array_key_exists($key, $_SERVER) === true) {
-            foreach (explode(',', $_SERVER[$key]) as $ip) {
-                $ip = trim($ip);
-                if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
-                    return $ip;
-                }
-            }
-        }
-    }
-
-    return $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+    return clientAddress();
 }
 
 function checkResetRateLimit($email, $ip_address)

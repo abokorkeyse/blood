@@ -4,7 +4,8 @@ require_once 'db.php';
 require_once 'includes/functions.php';
 
 // Get donor rewards data
-$donor_phone = sanitizeInput($_GET['phone'] ?? '');
+$admin = isLoggedIn();
+$donor_phone = $admin ? sanitizeInput($_POST['phone'] ?? '') : '';
 $donor_data = null;
 $donor_rewards = null;
 $donor_badges = [];
@@ -42,8 +43,8 @@ include 'includes/header.php';
                 Join our rewards program and get recognized for your life-saving commitment. Points, badges, and real impact.
             </p>
 
-            <?php if (empty($donor_phone)): ?>
-                <form method="GET" class="max-w-md mx-auto relative group">
+            <?php if ($admin && empty($donor_phone)): ?>
+                <form method="POST" class="max-w-md mx-auto relative group">
                     <input type="tel" name="phone" placeholder="Enter phone to check status..." required
                            class="w-full pl-6 pr-32 py-5 bg-white dark:bg-gray-800 border-none rounded-3xl focus:ring-2 focus:ring-primary shadow-2xl font-bold text-lg">
                     <button type="submit" class="absolute right-2 top-2 bottom-2 px-6 bg-primary text-white rounded-2xl font-black text-sm hover:bg-black transition-all">
@@ -124,11 +125,10 @@ include 'includes/header.php';
                                 <td class="px-8 py-6">
                                     <div class="flex items-center space-x-4">
                                         <div class="w-12 h-12 bg-gray-100 dark:bg-gray-800 rounded-xl flex items-center justify-center font-black text-secondary dark:text-white">
-                                            <?= strtoupper(substr($l['name'], 0, 1)) ?>
+                                            <?= $rank ?>
                                         </div>
                                         <div>
-                                            <h4 class="font-bold text-secondary dark:text-white"><?= htmlspecialchars($l['name']) ?></h4>
-                                            <p class="text-[10px] font-black text-primary uppercase tracking-widest"><?= $l['blood_type'] ?> Type</p>
+                                            <h4 class="font-bold text-secondary dark:text-white"><?= $admin ? htmlspecialchars($l['name']) : 'Deeq-bixiye' ?></h4>
                                         </div>
                                     </div>
                                 </td>
@@ -151,7 +151,7 @@ include 'includes/header.php';
                         <i class="<?= $a['badge_icon'] ?>"></i>
                     </div>
                     <div>
-                        <h4 class="font-bold text-secondary dark:text-white leading-tight"><?= htmlspecialchars($a['donor_name']) ?></h4>
+                        <h4 class="font-bold text-secondary dark:text-white leading-tight"><?= $admin ? htmlspecialchars($a['donor_name']) : 'Deeq-bixiye' ?></h4>
                         <p class="text-xs text-gray-500 font-medium">Earned <span class="text-primary font-bold"><?= $a['badge_name'] ?></span></p>
                     </div>
                 </div>

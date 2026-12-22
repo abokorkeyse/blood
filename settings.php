@@ -14,6 +14,7 @@ $error_message = '';
 
 // Handle settings update
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_settings'])) {
+    requireCsrf();
     $settings = [
         'site_name' => sanitizeInput($_POST['site_name'] ?? ''),
         'site_description' => sanitizeInput($_POST['site_description'] ?? ''),
@@ -74,6 +75,7 @@ include 'includes/header.php';
     <?php endif; ?>
 
     <form action="settings.php" method="POST">
+        <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>">
         <div class="grid lg:grid-cols-3 gap-12">
             <!-- Sidebar Navigation -->
             <div class="lg:col-span-1 space-y-6">

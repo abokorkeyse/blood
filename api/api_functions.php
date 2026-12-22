@@ -28,49 +28,10 @@ function sendApiResponse($data, $status_code = 200) {
  * Validate API key
  */
 function validateApiKey($api_key) {
-    if (empty($api_key)) {
-        return false;
-    }
-    
-    // For now, use a simple API key validation
-    // In production, you should store API keys in database with proper hashing
-    $valid_keys = [
-        'bloodsave_admin_2024',
-        'mobile_app_key_2024',
-        getSystemSetting('api_key', 'default_api_key')
-    ];
-    
-    return in_array($api_key, $valid_keys);
-}
-
-/**
- * Generate API token for authentication
- */
-function generateApiToken($username) {
-    $payload = [
-        'username' => $username,
-        'issued_at' => time(),
-        'expires_at' => time() + 3600 // 1 hour
-    ];
-    
-    return base64_encode(json_encode($payload));
-}
-
-/**
- * Validate API token
- */
-function validateApiToken($token) {
-    if (empty($token)) {
-        return false;
-    }
-    
-    $payload = json_decode(base64_decode($token), true);
-    
-    if (!$payload || !isset($payload['expires_at'])) {
-        return false;
-    }
-    
-    return $payload['expires_at'] > time();
+    $expected = getenv('BLOOD_API_KEY');
+    if (is_string($expected) && strlen($expected) >= 32 && is_string($api_key)
+        && hash_equals($expected, $api_key)) return true;
+    return session_status() === PHP_SESSION_ACTIVE && isLoggedIn();
 }
 
 /**

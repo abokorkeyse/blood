@@ -8,6 +8,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY docker/apache-blood.conf /etc/apache2/sites-available/000-default.conf
+RUN echo 'expose_php=Off' > "$PHP_INI_DIR/conf.d/blood.ini"
 COPY *.php *.css *.js /var/www/html/
 COPY api/ /var/www/html/api/
 COPY assets/ /var/www/html/assets/

@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
-$assetProtocol = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ? 'https' : 'http';
-$assetHost = $_SERVER['HTTP_HOST'] ?? 'localhost';
+if (session_status() === PHP_SESSION_NONE) session_start();
 $assetScript = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
 
 if (($phpPosition = strpos($assetScript, '.php')) !== false) {
@@ -10,7 +9,7 @@ if (($phpPosition = strpos($assetScript, '.php')) !== false) {
 
 $assetPath = dirname($assetScript);
 $assetPath = ($assetPath === '/' || $assetPath === '\\' || $assetPath === '.') ? '' : $assetPath;
-$assetBase = $assetProtocol . '://' . $assetHost . $assetPath;
+$assetBase = $assetPath;
 $darkModeVersion = @filemtime(__DIR__ . '/../dark-mode.js') ?: time();
 ?>
 <!DOCTYPE html>

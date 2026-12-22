@@ -5,6 +5,7 @@ require_once 'includes/functions.php';
 
 // Handle login logic
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login'])) {
+    requireCsrf();
     $username = sanitizeInput($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
     if (loginUser($username, $password)) {
@@ -16,7 +17,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login'])) {
 }
 
 // Handle logout
-if (isset($_GET['logout'])) {
+if (isset($_POST['logout'])) {
+    requireCsrf();
     logoutUser();
     header('Location: admin.php');
     exit();
@@ -153,6 +155,7 @@ try {
                 <?php endif; ?>
 
                 <form method="POST" class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-2xl space-y-6">
+                    <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>">
                     <input type="hidden" name="login" value="1">
                     <div class="space-y-2">
                         <label class="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Username</label>
@@ -179,6 +182,10 @@ try {
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
                     <a href="portal.php" class="px-5 py-3 rounded-lg bg-secondary text-white font-bold"><i class="fas fa-chart-pie mr-2"></i> Dashboard Pro</a>
+                    <form method="post">
+                        <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>">
+                        <button name="logout" class="font-bold text-primary"><i class="fas fa-sign-out-alt"></i> Ka bax</button>
+                    </form>
                     <a href="profile.php" class="px-6 py-3 glass text-secondary dark:text-white text-sm font-black rounded-xl shadow-lg hover:bg-primary hover:text-white transition-all flex items-center">
                         <i class="fas fa-user-shield mr-2"></i> PROFILE
                     </a>

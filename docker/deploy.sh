@@ -56,7 +56,8 @@ if docker container inspect "$name" >/dev/null 2>&1; then
   docker stop "$old"
 fi
 if docker run -d --name "$name" --restart unless-stopped \
-    --memory 192m --cpus 0.75 -p "127.0.0.1:$port:80" "${args[@]}" "$1" && healthy; then
+    --security-opt no-new-privileges --pids-limit 96 --log-opt max-size=10m --log-opt max-file=3 \
+    -e BLOOD_TUNNEL=1 --memory 192m --cpus 0.75 -p "127.0.0.1:$port:80" "${args[@]}" "$1" apache2-foreground -D BLOOD_TLS && healthy; then
   echo "Deployment healthy"
 else
   if docker container inspect "$old" >/dev/null 2>&1; then

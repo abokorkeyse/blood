@@ -2,6 +2,10 @@
 session_start();
 require_once 'db.php';
 require_once 'includes/functions.php';
+if (!isLoggedIn() && !approvedHospital()) {
+    require __DIR__ . '/blood.php';
+    exit;
+}
 
 // Get search parameters
 $search_query = sanitizeInput($_GET['q'] ?? '');
@@ -406,7 +410,7 @@ $assetBase = $assetProtocol . '://' . $assetHost . $assetPath;
                                 <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-6 border border-gray-200 dark:border-gray-600 hover:shadow-lg transition-all duration-300 transform hover:scale-105">
                                     <div class="flex items-center justify-between mb-4">
                                         <div class="w-12 h-12 bg-primary rounded-full flex items-center justify-center text-white font-bold text-lg">
-                                            <?php echo strtoupper(substr($donor['name'], 0, 2)); ?>
+                                            <?= htmlspecialchars(strtoupper(substr($donor['name'], 0, 2))) ?>
                                         </div>
                                         <div class="text-right">
                                             <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium <?= getBloodTypeColor($donor['blood_type']) ?> text-white">

@@ -2,6 +2,7 @@
 session_start();
 require_once 'db.php';
 require_once 'includes/functions.php';
+requireLogin();
 
 // Fail-safe language inclusion
 if (file_exists('includes/languages.php')) {

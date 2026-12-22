@@ -24,6 +24,7 @@ if (!empty($token)) {
 
 // Handle password reset
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $token_valid) {
+    requireCsrf();
     $new_password = $_POST['password'] ?? '';
     $confirm_password = $_POST['confirm_password'] ?? '';
     
@@ -41,9 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $token_valid) {
             $error = 'Password does not meet requirements: ' . implode(', ', $password_errors);
         } else {
             // Update password
-            if (updateAdminPassword($token_data['email'], $new_password)) {
-                // Mark token as used
-                markResetTokenUsed($token);
+            if (resetActiveAdmin($token_data['email'], $token, $new_password)) {
                 
                 // Log successful reset
                 logPasswordResetAttempt($token_data['email'], getClientIP(), true);
@@ -189,6 +188,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $token_valid) {
             <?php else: ?>
                 <!-- Reset Form -->
                 <form class="mt-8 space-y-6" method="POST">
+                    <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>">
                     <div class="bg-white shadow-md rounded-lg p-6 space-y-4">
                         <?php if (!empty($error)): ?>
                             <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md flex items-center">
