@@ -1,0 +1,19 @@
+Upload these files to your website folder:
+
+public_html/blood/download.php
+public_html/blood/download_apk.php
+public_html/blood/downloads/bloodsave.apk
+public_html/blood/downloads/.htaccess
+
+After upload, open:
+
+https://www.abokor.shop/blood/download.php
+
+Direct force-download link:
+
+https://www.abokor.shop/blood/download_apk.php
+
+If you still see "APK file not found", the APK file is not in:
+
+public_html/blood/downloads/bloodsave.apk
+

@@ -1,0 +1,11 @@
+services:
+  blood-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: blood-app
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/var/www/html

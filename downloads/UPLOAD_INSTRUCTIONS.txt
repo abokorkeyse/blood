@@ -1,0 +1,13 @@
+UPLOAD THIS EXACT FOLDER
+========================
+
+Upload the folder named "blood" into:
+/abokor.shop/htdocs/
+
+Choose Replace/Overwrite when asked.
+
+Do not upload files into /blood/downloads except the files already inside the downloads folder.
+
+After upload test:
+https://www.abokor.shop/blood/check_apk.php
+https://www.abokor.shop/blood/download_apk.php

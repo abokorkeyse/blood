@@ -1,0 +1,13 @@
+config.php
+.env
+.env.*
+!.env.example
+*.log
+*.bak
+*.pem
+*.key
+*.sql
+!blood_donation.sql
+!portal.sql
+/.vscode/
+/.idea/
