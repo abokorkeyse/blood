@@ -21,6 +21,7 @@ One-time setup for a Linux amd64 VPS with Bash, flock and Docker:
    credentials before exposure. CI/CD never modifies the production schema.
 3. For private GHCR packages run docker login ghcr.io as the deploy user
    with a read:packages token. Reserve 127.0.0.1:8080 for blood-production.
+   To override 8080 put a port number followed by a newline in /opt/blood/http-port.
    Use a TLS reverse proxy. Do not run the local Compose stack on that port.
 4. In GitHub Settings > Environments create production, restrict it to main
    and set secrets VPS_HOST, VPS_USER, VPS_SSH_KEY (dedicated private key),

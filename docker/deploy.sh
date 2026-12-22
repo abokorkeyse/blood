@@ -6,6 +6,11 @@ flock -n 9
 config=/opt/blood/config.php
 test -s "$config"
 name=blood-production
+port=8080
+if [[ -f /opt/blood/http-port ]]; then
+  read -r port < /opt/blood/http-port
+  [[ $port =~ ^[0-9]{2,5}$ ]] && (( port <= 65535 )) || exit 1
+fi
 old=$name-previous
 healthy() {
   for i in {1..25}; do
@@ -18,7 +23,7 @@ healthy() {
   return 1
 }
 rollback() {
-  docker inspect "$old" >/dev/null
+  docker container inspect "$old" >/dev/null
   docker rm -f "$name" >/dev/null 2>&1 || true
   docker rename "$old" "$name"
   docker update --restart unless-stopped "$name"
@@ -44,17 +49,17 @@ docker run --rm --user www-data "${args[@]}" "$1" php -r '
             "SELECT id FROM hospitals LIMIT 0", "SELECT donor_id FROM donor_map LIMIT 0"] as $sql)
     if (!$conn->query($sql)) exit(1);
   echo "ready";' | grep -qx ready
-if docker inspect "$name" >/dev/null 2>&1; then
+if docker container inspect "$name" >/dev/null 2>&1; then
   docker rm -f "$old" >/dev/null 2>&1 || true
   docker rename "$name" "$old"
   docker update --restart no "$old"
   docker stop "$old"
 fi
 if docker run -d --name "$name" --restart unless-stopped \
-    -p 127.0.0.1:8080:80 "${args[@]}" "$1" && healthy; then
+    --memory 192m --cpus 0.75 -p "127.0.0.1:$port:80" "${args[@]}" "$1" && healthy; then
   echo "Deployment healthy"
 else
-  if docker inspect "$old" >/dev/null 2>&1; then
+  if docker container inspect "$old" >/dev/null 2>&1; then
     rollback
   else
     docker rm -f "$name" || true
