@@ -1,0 +1,91 @@
+name: BloodSave CI/CD
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        options: [release, rollback]
+        required: true
+        default: release
+permissions:
+  contents: read
+env:
+  IMAGE: ghcr.io/abokorkeyse/blood
+jobs:
+  test:
+    if: inputs.operation != 'rollback'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      digest: ${{ steps.publish.outputs.digest }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Validate sources
+        run: |
+          test ! -e config.php
+          bash -n docker/ci.sh
+          bash -n docker/deploy.sh
+          docker compose config -q
+          docker run --rm -v "$PWD:/src:ro" php:8.2-cli sh -ec 'find /src -name "*.php" -print0 | xargs -0 -n1 php -l'
+      - name: Build production image
+        run: docker build --pull --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE:$GITHUB_SHA" .
+      - name: MariaDB migration and HTTP tests
+        run: bash docker/ci.sh "$IMAGE:$GITHUB_SHA"
+      - name: Publish tested image
+        id: publish
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
+          digest=$(docker buildx imagetools inspect "$IMAGE:$GITHUB_SHA" --format '{{.Manifest.Digest}}')
+          [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "$IMAGE@$digest" >> "$GITHUB_STEP_SUMMARY"
+  deploy:
+    needs: test
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+      github.event_name != 'pull_request' && vars.VPS_ENABLED == 'true' &&
+      (needs.test.result == 'success' || inputs.operation == 'rollback') }}
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 12
+    concurrency: blood-production
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Deploy verified digest or restore previous container
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+          USERNAME: ${{ secrets.VPS_USER }}
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST_KEYS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          PORT: ${{ vars.VPS_PORT || '22' }}
+          DIGEST: ${{ needs.test.outputs.digest }}
+          OPERATION: ${{ inputs.operation }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ $(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha) == "$GITHUB_SHA" ]]
+          umask 077
+          printf '%s\n' "${KEY:?}" > "$RUNNER_TEMP/key"
+          printf '%s\n' "${HOST_KEYS:?}" > "$RUNNER_TEMP/hosts"
+          target=rollback
+          if [[ $OPERATION != rollback ]]; then
+            [[ $DIGEST =~ ^sha256:[0-9a-f]{64}$ ]]
+            target="$IMAGE@$DIGEST"
+          fi
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 \
+            -o UserKnownHostsFile="$RUNNER_TEMP/hosts" -i "$RUNNER_TEMP/key" \
+            -p "$PORT" "${USERNAME:?}@${HOST:?}" "bash -s -- $target" < docker/deploy.sh
