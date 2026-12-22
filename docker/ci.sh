@@ -58,7 +58,11 @@ for path in / /portal.php /map.php /admin.php /api_docs.php /download.php /regis
   echo "Checking $path"
   page=$(curl -fsS "$base$path")
   grep -qi '</html>' <<< "$page"
-  if grep -qE 'PrivateFixture|123456789' <<< "$page"; then exit 1; fi
+  case "$path" in
+    /blood.php|/advanced_search.php)
+      for field in PrivateFixture 'tel:123456789' TestCity TestArea; do grep -q "$field" <<< "$page"; done ;;
+    *) if grep -qE 'PrivateFixture|123456789' <<< "$page"; then exit 1; fi ;;
+  esac
   case "$path" in
     /) grep -q 'map.php' <<< "$page" ;;
     /portal.php) grep -q 'Diiwaangeli isbitaal' <<< "$page" ;;
@@ -68,6 +72,13 @@ for path in / /portal.php /map.php /admin.php /api_docs.php /download.php /regis
   esac
 done
 expected=$(cat downloads/downloads/bloodsave.part* | sha256sum)
+db <<< "INSERT INTO donors(name,phone,city,neighborhood,blood_type,status,notes) VALUES ('HiddenFixture','123456788','TestCity','TestArea','A+','Inactive','HiddenNotes')"
+db <<< "UPDATE donors SET notes='PrivateNotes',emergency_contact='PrivateContact' WHERE name='PrivateFixture'"
+filtered=$(curl -fsS "$base/blood.php?blood_type=A%2B")
+grep -q 'PrivateFixture' <<< "$filtered"
+if grep -qE 'HiddenFixture|PrivateNotes|PrivateContact' <<< "$filtered"; then exit 1; fi
+other=$(curl -fsS "$base/blood.php?blood_type=B%2B")
+if grep -q 'PrivateFixture' <<< "$other"; then exit 1; fi
 csrf=$(curl -fsS -c "$jar" "$base/register.php" | sed -n 's/.*name="csrf_token" value="\([a-f0-9]*\)".*/\1/p')
 curl -fsS -b "$jar" -d "csrf_token=$csrf&name=First+Donor&phone=634567891&blood_type=O%2B&city=Hargeisa&neighborhood=Jigjiga+Yar&age=25&gender=Male&never_donated=1&last_donation_date=2020-01-01" "$base/save_donor.php"
 rm -f "$jar"

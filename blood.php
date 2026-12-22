@@ -2,18 +2,12 @@
 require_once 'db.php';
 require_once 'includes/functions.php';
 if (session_status() === PHP_SESSION_NONE) session_start();
-$private = isLoggedIn() || approvedHospital() !== null;
+header('X-Robots-Tag: noindex, noarchive, nosnippet');
 $pageTitle = "Find Donors";
 include 'includes/header.php';
 
 $search = validateBloodType($_GET['blood_type'] ?? '') ?: '';
-if (!$private) {
-    $stmt = $conn->prepare("SELECT city,blood_type,COUNT(*) AS total FROM donors
-        WHERE status='Active' AND (?='' OR blood_type=?) GROUP BY city,blood_type ORDER BY city,blood_type");
-    $stmt->bind_param("ss", $search, $search);
-    $stmt->execute();
-    $result = $stmt->get_result();
-} elseif ($search !== '') {
+if ($search !== '') {
     $stmt = $conn->prepare("SELECT name, phone, city, neighborhood, blood_type FROM donors WHERE status = 'Active' AND blood_type = ? ORDER BY name");
     $stmt->bind_param("s", $search);
     $stmt->execute();
@@ -74,19 +68,11 @@ $colors = [
         </div>
 
         <!-- Results Grid -->
-        <?php if (!$private): ?>
             <div class="flex flex-wrap gap-6 mb-6 font-bold">
                 <a class="text-primary" href="emergency.php">Codso dhiig degdeg ah</a>
                 <a href="portal.php">Gelitaanka isbitaallada</a>
             </div>
-            <?php if (!$result->num_rows): ?><p>Hadda lama helin deeq-bixiyeyaal.</p><?php endif; ?>
-            <?php while ($group = $result->fetch_assoc()): ?>
-                <div class="flex justify-between gap-3 border-b py-4">
-                    <span><?= htmlspecialchars($group['city']) ?></span>
-                    <strong><?= htmlspecialchars($group['blood_type']) ?> · <?= (int)$group['total'] ?></strong>
-                </div>
-            <?php endwhile; ?>
-        <?php elseif ($result->num_rows > 0): ?>
+        <?php if ($result->num_rows > 0): ?>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 <?php while($row = $result->fetch_assoc()): 
                     $btype = $row["blood_type"];
@@ -103,18 +89,15 @@ $colors = [
                             <div class="w-16 h-16 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center overflow-hidden flex-shrink-0">
                                 <i class="fas fa-user mx-auto" aria-hidden="true"></i>
                             </div>
-                            <div class="pr-12">
-                                <h3 class="text-xl font-bold text-secondary dark:text-white line-clamp-1 group-hover:text-primary transition-colors">
+                            <div class="min-w-0 pr-16 break-words">
+                                <h3 class="text-xl font-bold text-secondary dark:text-white group-hover:text-primary transition-colors">
                                     <?= htmlspecialchars($row["name"]) ?>
                                 </h3>
-                                <div class="flex items-center text-xs text-gray-400 mt-1">
-                                    <i class="fas fa-map-marker-alt mr-1 text-primary"></i>
-                                    <?= htmlspecialchars($row["city"]) ?>, <?= htmlspecialchars($row["neighborhood"]) ?>
-                                </div>
+                                <a class="block mt-1 text-sm font-semibold text-primary" dir="ltr" href="tel:<?= htmlspecialchars($row['phone']) ?>"><?= htmlspecialchars($row['phone']) ?></a>
                             </div>
                         </div>
 
-                        <div class="mt-8 pt-6 border-t border-gray-100 dark:border-gray-800 grid grid-cols-2 gap-4">
+                        <div class="mt-8 pt-6 border-t border-gray-100 dark:border-gray-800 grid grid-cols-2 gap-4 break-words">
                             <div class="space-y-1">
                                 <p class="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Magaalada</p>
                                 <p class="text-sm font-semibold"><?= htmlspecialchars($row["city"]) ?></p>
@@ -130,7 +113,7 @@ $colors = [
                                class="flex-1 bg-secondary text-white py-3 rounded-2xl text-sm font-bold flex items-center justify-center hover:bg-primary transition-all shadow-lg shadow-secondary/10">
                                 <i class="fas fa-phone-alt mr-2"></i> Wac
                             </a>
-                            <a href="https://wa.me/<?= preg_replace('/[^0-9]/', '', $row["phone"]) ?>"
+                            <a aria-label="WhatsApp" href="https://wa.me/<?= preg_replace('/[^0-9]/', '', $row["phone"]) ?>"
                                class="w-12 h-12 rounded-2xl bg-green-500/10 text-green-600 flex items-center justify-center hover:bg-green-500 hover:text-white transition-all">
                                 <i class="fab fa-whatsapp text-xl"></i>
                             </a>

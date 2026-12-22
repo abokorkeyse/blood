@@ -23,8 +23,9 @@ include 'includes/header.php';
                 <h2 class="text-xl font-black text-secondary dark:text-white mb-3">How We Use Information</h2>
                 <p class="text-gray-600 dark:text-gray-300 leading-relaxed">
                     We use this information to manage donor registration, search availability, emergency requests, appointments,
-                    inventory coordination, and administrative follow-up. Public search shows counts by city and blood type.
-                    Administrators and approved hospitals may see donor contact details. The map shows approximate
+                    inventory coordination, and administrative follow-up. Anyone can see active donors' names, phone numbers,
+                    cities, neighborhoods and blood types in the public directory. Contact us to request removal.
+                    The map shows approximate
                     donor locations only when sharing is enabled at registration.
                 </p>
             </div>

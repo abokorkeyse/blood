@@ -194,6 +194,11 @@ include 'includes/header.php';
             };
             </script>
             <!-- Submit -->
+            <p class="text-sm leading-6">
+                Markaad isdiiwaangeliso, qof kasta oo booqda bogga Raadi Dhiig wuxuu arki karaa magacaaga,
+                telefoonkaaga, magaaladaada, xaafaddaada iyo nooca dhiiggaaga.
+                <a href="privacy.php" class="text-primary underline">Siyaasadda asturnaanta</a>
+            </p>
             <div class="flex flex-col items-center space-y-6">
                 <button type="submit" class="w-full md:w-auto px-12 py-5 bg-primary text-white text-xl font-bold rounded-[30px] shadow-2xl shadow-primary/30 hover:scale-105 active:scale-95 transition-all duration-300 flex items-center justify-center group btn-premium">
                     Isku diwaangeli hadda
