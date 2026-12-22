@@ -39,10 +39,11 @@ hash=$(docker exec blood-ci-app php -r 'echo password_hash("FixtureAdminOnly", P
 db <<< "UPDATE admin_users SET password_hash='$hash' WHERE username='admin'"
 jar=$tmp/session
 trap 'rm -f "$jar"; docker logs blood-ci-app' ERR
-csrf=$(curl -fsS -c "$jar" "$base/admin.php" | sed -n 's/.*name="csrf_token" value="\([a-f0-9]*\)".*/\1/p')
+csrf=$(curl -sS -d 'login=1&csrf_token=expired' -c "$jar" "$base/admin.php" | sed -n 's/.*name="csrf_token" value="\([a-f0-9]*\)".*/\1/p')
 test "${#csrf}" = 64
 before=$(awk '/PHPSESSID/ {print $NF}' "$jar")
-test "$(curl -sS -b "$jar" -c "$jar" -o /dev/null -w '%{http_code}' -d "login=1&username=admin&password=FixtureAdminOnly&csrf_token=$csrf" "$base/admin.php")" = 302
+test "$(curl -sS -b "$jar" -c "$jar" -o /dev/null -w '%{http_code}' -d "login=1&username=admin&password=FixtureAdminOnly&csrf_token=$csrf" "$base/admin.php")" = 303
+test "$(curl -sS -b "$jar" -o /dev/null -w '%{http_code}' -d "login=1&csrf_token=$csrf" "$base/admin.php")" = 303
 test "$before" != "$(awk '/PHPSESSID/ {print $NF}' "$jar")"
 curl -fsS -b "$jar" "$base/admin.php" | grep 'Dashboard Pro' >/dev/null
 test "$(curl -sS -b "$jar" -o /dev/null -w '%{http_code}' -d 'update_settings=1' "$base/settings.php")" = 403

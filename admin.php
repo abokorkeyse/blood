@@ -5,11 +5,15 @@ require_once 'includes/functions.php';
 
 // Handle login logic
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login'])) {
-    requireCsrf();
-    $username = sanitizeInput($_POST['username'] ?? '');
-    $password = $_POST['password'] ?? '';
-    if (loginUser($username, $password)) {
-        header('Location: admin.php');
+    if (isLoggedIn()) {
+        header('Location: admin.php', true, 303);
+        exit();
+    }
+    if (!validateCSRFToken($_POST['csrf_token'] ?? '')) {
+        http_response_code(403);
+        $_SESSION['login_error'] = 'Foomkii hore ma shaqaynayo. Fadlan halkan mar kale ka gal.';
+    } elseif (loginUser(sanitizeInput($_POST['username'] ?? ''), $_POST['password'] ?? '')) {
+        header('Location: admin.php', true, 303);
         exit();
     } else {
         $_SESSION['login_error'] = 'Invalid credentials.';
@@ -154,7 +158,7 @@ try {
                     </div>
                 <?php endif; ?>
 
-                <form method="POST" class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-2xl space-y-6">
+                <form id="admin-login" action="admin.php" method="POST" class="glass p-8 rounded-[2.5rem] border border-white/20 shadow-2xl space-y-6">
                     <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>">
                     <input type="hidden" name="login" value="1">
                     <div class="space-y-2">
@@ -169,6 +173,15 @@ try {
                         <?= __("login") ?> Securely
                     </button>
                 </form>
+                <script>
+                    const loginForm = document.getElementById('admin-login');
+                    const loginButton = loginForm.querySelector('button[type="submit"]');
+                    loginForm.addEventListener('submit', event => {
+                        if (loginButton.disabled) event.preventDefault();
+                        loginButton.disabled = true;
+                    });
+                    window.addEventListener('pageshow', () => { loginButton.disabled = false; });
+                </script>
             </div>
         </div>
     <?php else: ?>
