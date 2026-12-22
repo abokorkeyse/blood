@@ -68,6 +68,10 @@ for path in / /portal.php /map.php /admin.php /api_docs.php /download.php /regis
   esac
 done
 expected=$(cat downloads/downloads/bloodsave.part* | sha256sum)
+csrf=$(curl -fsS -c "$jar" "$base/register.php" | sed -n 's/.*name="csrf_token" value="\([a-f0-9]*\)".*/\1/p')
+curl -fsS -b "$jar" -d "csrf_token=$csrf&name=First+Donor&phone=634567891&blood_type=O%2B&city=Hargeisa&neighborhood=Jigjiga+Yar&age=25&gender=Male&never_donated=1&last_donation_date=2020-01-01" "$base/save_donor.php"
+rm -f "$jar"
+db <<< "SELECT COUNT(*) FROM donors WHERE name='First Donor' AND last_donation_date IS NULL" | grep -qx 1
 actual=$(curl -fsS "$base/download_apk.php" | sha256sum)
 test "$actual" = "$expected"
 curl -fsSI "$base/download_apk.php" | grep -i '^Content-Type: application/vnd.android.package-archive'

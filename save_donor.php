@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit();
     }
 
-    $lastDate = ($_POST['last_donation_date'] ?? '') ?: null;
+    $lastDate = ($_POST['never_donated'] ?? '') === '1' ? null : (($_POST['last_donation_date'] ?? '') ?: null);
     if ($lastDate && (date('Y-m-d',strtotime($lastDate)) !== $lastDate || $lastDate > date('Y-m-d'))) {
         header('Location: register.php?error=Invalid+donation+date');
         exit;

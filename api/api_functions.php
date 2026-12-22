@@ -86,7 +86,7 @@ function registerDonorApi($data) {
     if (empty($data['notes'])) {
         $data['notes'] = null;
     }
-    if (empty($data['last_donation_date'])) {
+    if (filter_var($data['never_donated'] ?? false, FILTER_VALIDATE_BOOLEAN) || empty($data['last_donation_date'])) {
         $data['last_donation_date'] = null;
     }
 

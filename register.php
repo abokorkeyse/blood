@@ -145,12 +145,16 @@ include 'includes/header.php';
                     </div>
 
                     <div class="space-y-2">
-                        <label class="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">Deeqdii u dambaysay</label>
+                        <label for="lastDonation" class="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">Deeqdii u dambaysay <span class="font-normal">(ikhtiyaari)</span></label>
                         <div class="relative group">
                             <i class="fas fa-clock-rotate-left absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary transition-colors"></i>
-                            <input type="date" name="last_donation_date" 
-                                   class="w-full pl-12 pr-6 py-4 rounded-2xl bg-gray-100 dark:bg-gray-800 border-none focus:ring-2 focus:ring-primary transition-all duration-300 outline-none">
+                            <input type="date" name="last_donation_date" id="lastDonation" max="<?= date('Y-m-d') ?>"
+                                   class="w-full pl-12 pr-6 py-4 rounded-2xl bg-gray-100 dark:bg-gray-800 border-none focus:ring-2 focus:ring-primary transition-all duration-300 outline-none disabled:opacity-50 disabled:cursor-not-allowed">
                         </div>
+                        <label class="flex items-center gap-2 text-sm cursor-pointer py-1">
+                            <input type="checkbox" id="neverDonated" name="never_donated" value="1" class="w-4 h-4 accent-red-600">
+                            Weligay dhiig ma bixin
+                        </label>
                     </div>
                 </div>
             </div>
@@ -162,6 +166,14 @@ include 'includes/header.php';
                 <p role="status" id="mapMessage"></p>
             </div>
             <script>
+            const neverDonated = document.getElementById('neverDonated');
+            const lastDonation = document.getElementById('lastDonation');
+            function syncDonationDate() {
+                lastDonation.disabled = neverDonated.checked;
+            }
+            neverDonated.addEventListener('change', syncDonationDate);
+            window.addEventListener('pageshow', syncDonationDate);
+            syncDonationDate();
             document.getElementById('shareMap').onchange = function () {
                 const msg = document.getElementById('mapMessage');
                 const lat = document.getElementById('mapLat'), lng = document.getElementById('mapLng');
