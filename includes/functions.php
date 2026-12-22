@@ -2423,7 +2423,7 @@ function markResetTokenUsed($token)
 
 function sendPasswordResetEmail($email, $token)
 {
-    $reset_link = "http://sommarket.shop/blood/reset_password.php?token=" . $token;
+    $reset_link = rtrim(APP_URL, '/') . '/reset_password.php?token=' . rawurlencode($token);
 
     // Include the curl mailer for the simple template
     require_once dirname(__DIR__) . '/curl_mailer.php';

@@ -17,17 +17,7 @@
                     <p class="text-gray-400 text-sm leading-relaxed mb-6">
                         Leading the digital transformation of blood donation. Connecting heroes with those in need through advanced technology and community.
                     </p>
-                    <div class="flex space-x-4">
-                        <a href="#" class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-primary transition-all duration-300">
-                            <i class="fab fa-facebook-f"></i>
-                        </a>
-                        <a href="#" class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-primary transition-all duration-300">
-                            <i class="fab fa-twitter"></i>
-                        </a>
-                        <a href="#" class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-primary transition-all duration-300">
-                            <i class="fab fa-instagram"></i>
-                        </a>
-                    </div>
+                    <a href="download.php" class="text-sm hover:underline"><i class="fas fa-download mr-2"></i>Android APK</a>
                 </div>
 
                 <!-- Quick Links -->
@@ -77,7 +67,7 @@
                 <p>&copy; <?php echo date('Y'); ?> BloodSave. Designed with <i class="fas fa-heart text-primary mx-1"></i> by Abokorkeyse</p>
                 <div class="flex space-x-6 mt-4 md:mt-0">
                     <a href="admin.php" class="hover:text-white transition-colors">Admin Access</a>
-                    <a href="#" class="hover:text-white transition-colors">Terms of Service</a>
+                    <a href="contact.php" class="hover:text-white transition-colors">Contact Us</a>
                 </div>
             </div>
         </div>

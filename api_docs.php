@@ -1,3 +1,7 @@
+<?php
+require_once __DIR__ . '/config.php';
+$apiBase = htmlspecialchars(rtrim(APP_URL, '/'), ENT_QUOTES, 'UTF-8');
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -99,7 +103,7 @@
                         <div class="grid md:grid-cols-2 gap-4 mb-6">
                             <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
                                 <h4 class="font-semibold text-gray-800 dark:text-white mb-2">Base URL</h4>
-                                <code class="text-primary"><?php echo APP_URL; ?>/api</code>
+                                <code class="text-primary"><?= $apiBase ?>/api</code>
                             </div>
                             <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
                                 <h4 class="font-semibold text-gray-800 dark:text-white mb-2">Response Format</h4>
@@ -342,7 +346,7 @@
                             <pre><code class="language-javascript">// Register a new donor
 const registerDonor = async (donorData) => {
   try {
-    const response = await fetch('<?php echo APP_URL; ?>/api/donors', {
+    const response = await fetch('<?= $apiBase ?>/api/donors', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -364,7 +368,7 @@ const registerDonor = async (donorData) => {
 
 // Book an appointment
 const bookAppointment = async (appointmentData) => {
-  const response = await fetch('<?php echo APP_URL; ?>/api/appointments', {
+  const response = await fetch('<?= $apiBase ?>/api/appointments', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -380,7 +384,7 @@ const bookAppointment = async (appointmentData) => {
                         <div class="mb-6">
                             <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-2">cURL</h3>
                             <pre><code class="language-bash"># Register a donor
-curl -X POST <?php echo APP_URL; ?>/api/donors \
+curl -X POST <?= $apiBase ?>/api/donors \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Ahmed Hassan",
@@ -393,7 +397,7 @@ curl -X POST <?php echo APP_URL; ?>/api/donors \
   }'
 
 # Get inventory status (requires API key)
-curl -X GET "<?php echo APP_URL; ?>/api/inventory" \
+curl -X GET "<?= $apiBase ?>/api/inventory" \
   -H "X-API-Key: your_api_key_here"</code></pre>
                         </div>
                     </div>
@@ -484,8 +488,8 @@ curl -X GET "<?php echo APP_URL; ?>/api/inventory" \
                 </h3>
                 <p class="text-gray-300 mb-4">Empowering mobile applications to save lives through blood donation</p>
                 <div class="flex justify-center space-x-6 text-sm">
-                    <a href="<?php echo APP_URL; ?>/api" class="text-gray-300 hover:text-white transition duration-200">API Endpoint</a>
-                    <a href="<?php echo APP_URL; ?>/api/health" class="text-gray-300 hover:text-white transition duration-200">Health Check</a>
+                    <a href="<?= $apiBase ?>/api" class="text-gray-300 hover:text-white transition duration-200">API Endpoint</a>
+                    <a href="<?= $apiBase ?>/api/health" class="text-gray-300 hover:text-white transition duration-200">Health Check</a>
                     <a href="mailto:abokor.gg97@gmail.com" class="text-gray-300 hover:text-white transition duration-200">Support</a>
                 </div>
             </div>
@@ -545,7 +549,7 @@ curl -X GET "<?php echo APP_URL; ?>/api/inventory" \
                     options.body = JSON.stringify(data);
                 }
                 
-                const response = await fetch(`<?php echo APP_URL; ?>/api${endpoint}`, options);
+                const response = await fetch(`api${endpoint}`, options);
                 const result = await response.json();
                 
                 console.log('API Response:', result);

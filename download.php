@@ -1,7 +1,8 @@
 <?php
-$apkPath = __DIR__ . '/downloads/bloodsave.apk';
+require_once __DIR__ . '/includes/apk.php';
+$files = bloodApkFiles();
 $apkUrl = 'download_apk.php';
-$apkSize = file_exists($apkPath) ? round(filesize($apkPath) / 1024 / 1024, 1) . ' MB' : 'APK diyaar ma aha';
+$apkSize = $files ? round(array_sum(array_map('filesize', $files)) / 1048576, 1) . ' MB' : 'APK diyaar ma aha';
 ?>
 <!DOCTYPE html>
 <html lang="so">
@@ -253,10 +254,12 @@ $apkSize = file_exists($apkPath) ? round(filesize($apkPath) / 1024 / 1024, 1) . 
                 </p>
 
                 <div class="actions">
+                    <?php if ($files): ?>
                     <a class="btn primary" href="<?php echo htmlspecialchars($apkUrl, ENT_QUOTES); ?>">
                         Download Android APK
                     </a>
-                    <a class="btn secondary" href="api_docs.php">API Status</a>
+                    <?php endif; ?>
+                    <a class="btn secondary" href="api/health">API Status</a>
                 </div>
 
                 <div class="note">
@@ -290,7 +293,7 @@ $apkSize = file_exists($apkPath) ? round(filesize($apkPath) / 1024 / 1024, 1) . 
                 <div class="apk-meta">
                     <strong>Support</strong>
                     <span>abokor445@hotmail.com</span>
-                    <span>https://www.abokor.shop</span>
+                    <a href="index.php">BloodSave</a>
                 </div>
             </aside>
         </section>

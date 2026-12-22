@@ -4,11 +4,12 @@ require_once 'db.php';
 require_once 'includes/functions.php';
 
 $message = '';
-$error = '';
+$mailReady = SMTP_HOST !== '' && SMTP_USERNAME !== '';
+$error = $mailReady ? '' : 'Soo celinta erayga sirta ah ee email-ka hadda lama heli karo. La xiriir maamulka.';
 $success = false;
 
 // Handle form submission
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($mailReady && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = sanitizeInput($_POST['email'] ?? '');
     $ip_address = getClientIP();
     
@@ -150,6 +151,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php else: ?>
                 <!-- Reset Form -->
                 <form class="mt-8 space-y-6" method="POST">
+                    <fieldset <?= $mailReady ? '' : 'disabled' ?>>
                     <div class="bg-white shadow-md rounded-lg p-6 space-y-4">
                         <?php if (!empty($error)): ?>
                             <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md flex items-center">
@@ -184,6 +186,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             </button>
                         </div>
                     </div>
+                    </fieldset>
                 </form>
 
                 <!-- Security Information -->
@@ -253,7 +256,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         });
 
         // Form validation
-        document.querySelector('form').addEventListener('submit', function(e) {
+        document.querySelector('form')?.addEventListener('submit', function(e) {
             const email = document.getElementById('email').value.trim();
             
             if (!email) {
@@ -270,7 +273,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         });
 
         // Add loading state to button
-        document.querySelector('form').addEventListener('submit', function() {
+        document.querySelector('form')?.addEventListener('submit', function(e) {
+            if (e.defaultPrevented) return;
             const button = this.querySelector('button[type="submit"]');
             button.disabled = true;
             button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Sending...';

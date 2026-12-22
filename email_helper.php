@@ -44,7 +44,7 @@ function sendEnhancedEmail($to, $subject, $body, $isHTML = true) {
 }
 
 function sendPasswordResetEmailEnhanced($email, $token) {
-    $reset_link = "http://sommarket.shop/blood/reset_password.php?token=" . $token;
+    $reset_link = rtrim(APP_URL, '/') . '/reset_password.php?token=' . rawurlencode($token);
     $support_email = SMTP_USERNAME;
     
     $subject = "Password Reset Request - Action Required";

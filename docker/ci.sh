@@ -29,15 +29,25 @@ for i in {1..30}; do
 done
 test "$state" = healthy
 curl -fsS "$base/api/health" | jq -e '.data.status == "healthy"'
-for path in / /portal.php /map.php /admin.php; do
+for path in / /portal.php /map.php /admin.php /api_docs.php /download.php /register.php \
+  /forgot_password.php /appointments.php /advanced_search.php /contact.php /emergency.php \
+  /blood.php /rewards.php /privacy.php /about.php; do
+  echo "Checking $path"
   page=$(curl -fsS "$base$path")
   grep -qi '</html>' <<< "$page"
   case "$path" in
     /) grep -q 'map.php' <<< "$page" ;;
     /portal.php) grep -q 'Diiwaangeli isbitaal' <<< "$page" ;;
     /map.php) grep -q 'Khariidadda' <<< "$page" ;;
+    /api_docs.php) grep -q '/api/health' <<< "$page" ;;
+    /download.php) grep -q 'download_apk.php' <<< "$page" ;;
   esac
 done
+expected=$(cat downloads/downloads/bloodsave.part* | sha256sum)
+actual=$(curl -fsS "$base/download_apk.php" | sha256sum)
+test "$actual" = "$expected"
+curl -fsSI "$base/download_apk.php" | grep -i '^Content-Type: application/vnd.android.package-archive'
+test "$(curl -fsSIL -o /dev/null -w '%{http_code}' "$base/downloads/download_apk.php")" = 200
 for path in blood_donation.sql create_admin.php setup_database.php; do
   test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/$path")" = 404
 done
