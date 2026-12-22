@@ -20,7 +20,7 @@ sed -e "s/'DB_HOST', 'localhost'/'DB_HOST', 'blood-ci-db'/" \
 chmod 644 "$tmp/config.php"
 docker run -d --network blood-ci --name blood-ci-app -p 127.0.0.1:18080:80 \
   -v "$tmp/config.php:/var/www/html/config.php:ro" "$image" apache2-foreground -D BLOOD_TLS
-base=http://127.0.0.1:18080
+base=http://localhost:18080
 trap 'docker logs blood-ci-app' ERR
 for i in {1..30}; do
   state=$(docker inspect -f '{{.State.Health.Status}}' blood-ci-app)
@@ -37,6 +37,17 @@ test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST -d 'login=1' "$base/admi
 curl -fsS -D - -o /dev/null "$base/admin.php" | grep -i '^Set-Cookie: .*secure.*httponly.*samesite=lax' >/dev/null
 hash=$(docker exec blood-ci-app php -r 'echo password_hash("FixtureAdminOnly", PASSWORD_DEFAULT);')
 db <<< "UPDATE admin_users SET password_hash='$hash' WHERE username='admin'"
+jar=$tmp/session
+trap 'rm -f "$jar"; docker logs blood-ci-app' ERR
+csrf=$(curl -fsS -c "$jar" "$base/admin.php" | sed -n 's/.*name="csrf_token" value="\([a-f0-9]*\)".*/\1/p')
+test "${#csrf}" = 64
+before=$(awk '/PHPSESSID/ {print $NF}' "$jar")
+test "$(curl -sS -b "$jar" -c "$jar" -o /dev/null -w '%{http_code}' -d "login=1&username=admin&password=FixtureAdminOnly&csrf_token=$csrf" "$base/admin.php")" = 302
+test "$before" != "$(awk '/PHPSESSID/ {print $NF}' "$jar")"
+curl -fsS -b "$jar" "$base/admin.php" | grep 'Dashboard Pro' >/dev/null
+test "$(curl -sS -b "$jar" -o /dev/null -w '%{http_code}' -d 'update_settings=1' "$base/settings.php")" = 403
+rm -f "$jar"
+trap 'docker logs blood-ci-app' ERR
 token=$(curl -fsS -H 'Content-Type: application/json' -d '{"username":"admin","password":"FixtureAdminOnly"}' "$base/api/auth/login" | jq -er '.data.token')
 curl -fsS -H "Authorization: Bearer $token" "$base/api/donors" | jq -e '.data.donors[0].name == "PrivateFixture"'
 db <<< "UPDATE admin_users SET status='Inactive' WHERE username='admin'"

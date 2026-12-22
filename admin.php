@@ -392,11 +392,9 @@ try {
 
 <?php 
 } catch (\Throwable $e) {
-    echo '<div style="background: red; color: white; padding: 20px; font-family: monospace; font-size: 16px; margin: 20px;">';
-    echo '<strong>CRITICAL ERROR DETECTED:</strong><br><br>';
-    echo 'Message: ' . htmlspecialchars($e->getMessage()) . '<br>';
-    echo 'File: ' . htmlspecialchars($e->getFile()) . ' (Line: ' . $e->getLine() . ')<br>';
-    echo '</div>';
+    http_response_code(500);
+    error_log('Admin request failed: ' . get_class($e));
+    echo '<p role="alert">Codsiga lama dhammeystirin. Fadlan isku day mar kale.</p>';
 }
 ?>
 

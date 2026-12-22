@@ -6,7 +6,7 @@ $hospital = $admin ? null : approvedHospital();
 $hid = $hospital['id'] ?? null;
 $tabs = ['overview'=>'Guudmar','requests'=>'Codsiyada','stock'=>'Kaydka','history'=>'Deeqaha'];
 if ($admin) $tabs += ['hospitals'=>'Isbitaallada','reminders'=>'Ballamaha'];
-$page = $_GET['page'] ?? 'overview';
+$page = is_string($_GET['page'] ?? null) ? $_GET['page'] : 'overview';
 if (!isset($tabs[$page])) $page = 'overview';
 $donor = $admin ? (int)($_GET['donor'] ?? 0) : 0;
 $url = 'portal.php?page='.$page.($donor?'&donor='.$donor:'');
@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         $conn->rollback();
         $_SESSION['message'] = $error instanceof DomainException ? $error->getMessage() :
             ($error->getCode()===1062 ? 'Email-kan hore ayaa loo diiwaangeliyey.' : 'Kaydintu way fashilantay. Hubi xogta.');
-        if (!($error instanceof DomainException)) error_log($error->getMessage());
+        if (!($error instanceof DomainException)) error_log('Portal request failed: ' . get_class($error));
     }
     header('Location: '.$url,true,303);
     exit;

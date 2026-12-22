@@ -8,6 +8,7 @@ require_once __DIR__ . '/security.php';
 
 function sanitizeInput($input)
 {
+    if (!is_scalar($input)) return '';
     return htmlspecialchars(trim($input), ENT_QUOTES, 'UTF-8');
 }
 
@@ -415,17 +416,17 @@ function sendNotification($type, $data)
     switch ($type) {
         case 'new_donor':
             // Log new donor registration
-            error_log("New donor registered: " . $data['name'] . " (" . $data['blood_type'] . ")");
+            error_log('Donor registration completed');
             break;
 
         case 'emergency_request':
             // Log emergency request
-            error_log("Emergency request: " . $data['blood_type'] . " - " . $data['urgency'] . " urgency");
+            error_log('Emergency request received');
             break;
 
         case 'donor_contacted':
             // Log donor contact
-            error_log("Donor contacted: " . $data['donor_name'] . " for " . $data['blood_type']);
+            error_log('Donor contacted');
             break;
     }
 }
@@ -1052,7 +1053,7 @@ function sendBulkNotification($data)
         ];
 
     } catch (Exception $e) {
-        error_log("Bulk notification error: " . $e->getMessage());
+        error_log("Bulk notification error");
         return ['success' => false, 'error' => 'System error occurred'];
     }
 }
@@ -1067,7 +1068,7 @@ function sendSMS($phone, $message, $urgency = 'Normal')
 
     if (empty($sms_config['api_key'])) {
         // Log that SMS would be sent (for testing)
-        error_log("SMS would be sent to $phone: $message");
+        error_log('SMS simulation only');
         return true; // Simulate success
     }
 
@@ -1082,11 +1083,11 @@ function sendSMS($phone, $message, $urgency = 'Normal')
 
         // Here you would make actual API call to SMS provider
         // For now, we'll return true to simulate success
-        error_log("SMS sent to $phone: $message");
+        error_log('SMS simulation only');
         return true;
 
     } catch (Exception $e) {
-        error_log("SMS sending failed: " . $e->getMessage());
+        error_log("SMS sending failed");
         return false;
     }
 }
@@ -1480,7 +1481,7 @@ function updateBloodInventory($data)
 
     } catch (Exception $e) {
         $conn->rollback();
-        error_log("Inventory update error: " . $e->getMessage());
+        error_log("Inventory update error");
         return false;
     }
 }
@@ -1645,7 +1646,7 @@ function processBloodRequest($request_id, $units_provided)
 
     } catch (Exception $e) {
         $conn->rollback();
-        error_log("Blood request processing error: " . $e->getMessage());
+        error_log("Blood request processing error");
         return false;
     }
 }
@@ -1784,7 +1785,7 @@ function markBloodAsExpired($inventory_id)
 
     } catch (Exception $e) {
         $conn->rollback();
-        error_log("Mark expired error: " . $e->getMessage());
+        error_log("Mark expired error");
         return false;
     }
 }

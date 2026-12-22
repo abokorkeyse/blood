@@ -58,7 +58,7 @@ class SimpleSMTPMailer {
             return true;
             
         } catch (Exception $e) {
-            error_log("SMTP Error: " . $e->getMessage());
+            error_log("SMTP error");
             if ($this->socket) {
                 fclose($this->socket);
             }
@@ -157,7 +157,7 @@ function sendSMTPEmail($to, $subject, $body, $isHTML = true) {
 function sendEmailWithFallback($to, $subject, $body, $isHTML = true) {
     // Method 1: Try SMTP first
     if (sendSMTPEmail($to, $subject, $body, $isHTML)) {
-        error_log("Email sent successfully via SMTP to: $to");
+        error_log("Email sent");
         return true;
     }
     
@@ -172,11 +172,11 @@ function sendEmailWithFallback($to, $subject, $body, $isHTML = true) {
     $headerString = implode("\r\n", $headers);
     
     if (mail($to, $subject, $body, $headerString)) {
-        error_log("Email sent successfully via mail() to: $to");
+        error_log("Email sent");
         return true;
     }
     
-    error_log("Failed to send email to: $to using both SMTP and mail()");
+    error_log("Email delivery failed");
     return false;
 }
 ?>

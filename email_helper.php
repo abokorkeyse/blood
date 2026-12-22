@@ -38,7 +38,7 @@ function sendEnhancedEmail($to, $subject, $body, $isHTML = true) {
     $sent = mail($to, $enhanced_subject, $body, $header_string);
     
     // Log email attempt
-    error_log("Email attempt to $to: " . ($sent ? 'SUCCESS' : 'FAILED'));
+    error_log("Email attempt: " . ($sent ? 'SUCCESS' : 'FAILED'));
     
     return $sent;
 }
