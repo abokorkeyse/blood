@@ -1,0 +1,22 @@
+{
+  "name": "BloodSave",
+  "short_name": "BloodSave",
+  "lang": "so",
+  "description": "Raadi dhiig-bixiye, isdiiwaangeli ama codso dhiig degdeg ah.",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./index.php",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#c81036",
+  "icons": [
+    {"src":"assets/pwa/icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"assets/pwa/icon-512.png","sizes":"512x512","type":"image/png"},
+    {"src":"assets/pwa/icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ],
+  "shortcuts": [
+    {"name":"Raadi dhiig","url":"./blood.php"},
+    {"name":"Isdiiwaangeli","url":"./register.php"},
+    {"name":"Codso dhiig","url":"./emergency.php"}
+  ]
+}

@@ -40,10 +40,10 @@ include 'includes/header.php';
                     <a href="blood.php" class="glass px-8 py-4 rounded-2xl text-lg font-bold hover:bg-gray-100 dark:hover:bg-gray-800 transition-all duration-300 flex items-center justify-center">
                         <?= __("get_blood") ?>
                     </a>
-                    <a href="download.php" class="bg-secondary text-white px-8 py-4 rounded-2xl text-lg font-bold hover:scale-105 active:scale-95 transition-all duration-300 flex items-center justify-center">
-                        Download App
+                    <button type="button" data-install class="bg-secondary text-white dark:bg-white dark:text-secondary px-8 py-4 rounded-2xl text-lg font-bold flex items-center justify-center">
+                        <?= $lang === 'en' ? 'Install app' : 'Rakib app-ka' ?>
                         <i class="fas fa-download ml-2"></i>
-                    </a>
+                    </button>
                 </div>
 
                 

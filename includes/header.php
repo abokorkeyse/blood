@@ -16,6 +16,7 @@ $darkModeVersion = @filemtime(__DIR__ . '/../dark-mode.js') ?: time();
 <html lang="en" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
+    <?php require __DIR__ . '/pwa.php'; ?>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo isset($pageTitle) ? $pageTitle . " - BloodSave v3.0" : "BloodSave - Donate Blood, Save Lives (v3.0)"; ?></title>
     

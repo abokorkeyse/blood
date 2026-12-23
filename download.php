@@ -9,7 +9,8 @@ $apkSize = $files ? round(array_sum(array_map('filesize', $files)) / 1048576, 1)
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Download BloodSave Android APK</title>
+    <title>BloodSave | Rakib app-ka</title>
+    <?php require __DIR__ . '/includes/pwa.php'; ?>
     <style>
         :root {
             --red: #d90429;
@@ -247,15 +248,16 @@ $apkSize = $files ? round(array_sum(array_map('filesize', $files)) / 1048576, 1)
 
         <section class="hero">
             <div class="panel">
-                <h1>Download BloodSave Android APK</h1>
+                <h1>Rakib BloodSave</h1>
                 <p class="lead">
-                    Soo dejiso BloodSave app-ka Android si aad u raadiso deeq-bixiye dhiig,
+                    Ku rakib telefoonkaaga ama kombiyuutarkaaga si aad u raadiso dhiig-bixiye,
                     u dirto codsi degdeg ah, una qabsato ballan dhiig-bixin.
                 </p>
 
                 <div class="actions">
+                    <button type="button" class="btn primary" style="cursor:pointer;border:0" data-install>Rakib app-ka</button>
                     <?php if ($files): ?>
-                    <a class="btn primary" href="<?php echo htmlspecialchars($apkUrl, ENT_QUOTES); ?>">
+                    <a class="btn secondary" href="<?php echo htmlspecialchars($apkUrl, ENT_QUOTES); ?>">
                         Download Android APK
                     </a>
                     <?php endif; ?>
@@ -263,8 +265,7 @@ $apkSize = $files ? round(array_sum(array_map('filesize', $files)) / 1048576, 1)
                 </div>
 
                 <div class="note">
-                    Haddii telefoonku ku weydiiyo permission, dooro browser-ka aad ka soo dejisay kadib
-                    enable garee <strong>Install unknown apps</strong>. Kaliya ka soo dejiso APK-ga website-kan rasmiga ah.
+                    Rakibidda browser-ka uma baahna APK. Tilmaamaha hoose waxay u gaar yihiin APK-ga Android.
                 </div>
 
                 <div class="steps">

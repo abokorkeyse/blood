@@ -29,6 +29,17 @@ for i in {1..30}; do
 done
 test "$state" = healthy
 curl -fsS "$base/api/health" | jq -e '.data.status == "healthy"'
+curl -fsS "$base/manifest.webmanifest" | jq -e '.display == "standalone" and .start_url == "./index.php"'
+curl -fsSI "$base/manifest.webmanifest" | grep -i '^Content-Type: application/manifest+json'
+for size in 180 192 512; do
+  curl -fsS "$base/assets/pwa/icon-$size.png" | cmp - "assets/pwa/icon-$size.png"
+done
+curl -fsS "$base/offline.html" | grep 'Internet ma jiro' >/dev/null
+for script in sw.js install.js; do
+  curl -fsS "$base/$script" | node --check
+done
+curl -fsS "$base/index.php" | grep 'data-install' >/dev/null
+curl -fsS "$base/download.php" | grep 'manifest.webmanifest' >/dev/null
 db <<< "INSERT INTO donors(name,phone,city,neighborhood,blood_type) VALUES('PrivateFixture','123456789','TestCity','TestArea','A+')"
 for route in donors appointments emergency inventory search notifications; do
   test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/api/$route")" = 401
